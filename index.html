@@ -1,4 +1,465 @@
-" alt="Lurig gubbe i gammal tecknad stil" />
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Livspusslet – Companion</title>
+  <style>
+    :root {
+      --paper: #f5ecd7;
+      --paper-dark: #e6d7ba;
+      --card: #fffaf0;
+      --ink: #25201b;
+      --muted: #665b4f;
+      --frame: #2c4a52;
+      --gold: #c9972e;
+      --silver: #7c8791;
+      --blue: #2f6f9f;   /* Boende */
+      --red: #b84233;    /* Ekonomi */
+      --green: #2f7d57;  /* Hälsa */
+      --purple: #6c4a86; /* Relationer */
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+      background: linear-gradient(180deg, #fbf5e6 0%, var(--paper-dark) 100%);
+      color: var(--ink);
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 3px solid var(--frame);
+      padding: 0.9rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      letter-spacing: 0.06em;
+      color: var(--frame);
+    }
+
+    .brand small {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .tabs, .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 10px;
+      border: 2px solid var(--frame);
+      background: var(--card);
+      color: var(--ink);
+      padding: 0.42rem 0.8rem;
+      font-weight: 700;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.active {
+      background: var(--frame);
+      color: #fffaf0;
+    }
+
+    button.gold-btn {
+      border-color: #9b6f16;
+      background: #fff3d1;
+    }
+
+    button.silver-btn {
+      border-color: #555f68;
+      background: #eef2f5;
+    }
+
+    button.help-btn {
+      border-color: var(--green);
+      background: #e6f6ec;
+      color: #1b5237;
+    }
+
+    button.reset-all-btn {
+      border-color: var(--red);
+      color: var(--red);
+      background: #fff3f1;
+    }
+
+    button.remove-btn {
+      border-color: var(--red);
+      color: var(--red);
+      background: #fff3f1;
+      padding: 0.2rem 0.55rem;
+      font-size: 0.82rem;
+    }
+
+    main {
+      max-width: 1200px;
+      margin: 1rem auto;
+      padding: 0 1rem 2.5rem;
+    }
+
+    .mode-bar {
+      background: var(--card);
+      border: 2px solid var(--frame);
+      border-radius: 14px;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.15rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .mode-info {
+      font-size: 0.92rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .players-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.15rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 3px solid var(--frame);
+      border-radius: 18px;
+      padding: 1.05rem;
+      box-shadow: 0 6px 0 rgba(44, 74, 82, 0.14);
+    }
+
+    .player-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      border-bottom: 2px dashed var(--paper-dark);
+      padding-bottom: 0.6rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .player-name {
+      font-size: 1.15rem;
+      font-weight: 800;
+      border: 2px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--frame);
+      padding: 0.2rem 0.35rem;
+      width: 155px;
+    }
+
+    .player-name:focus {
+      outline: none;
+      border-color: var(--frame);
+      background: var(--paper);
+    }
+
+    .summary-pill {
+      background: var(--paper);
+      border: 2px solid var(--frame);
+      border-radius: 999px;
+      padding: 0.22rem 0.65rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .win-banner {
+      background: #e3f5ea;
+      border: 2px solid var(--green);
+      color: #1b5237;
+      border-radius: 12px;
+      padding: 0.5rem 0.75rem;
+      font-weight: 800;
+      margin-bottom: 0.8rem;
+      font-size: 0.9rem;
+    }
+
+    .burnout-banner {
+      background: #fde8e6;
+      border: 2px solid var(--red);
+      color: #8f1d14;
+      border-radius: 12px;
+      padding: 0.5rem 0.75rem;
+      font-weight: 800;
+      margin-top: 0.65rem;
+      font-size: 0.88rem;
+    }
+
+    .piles-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.7rem;
+    }
+
+    .pile {
+      border-radius: 14px;
+      padding: 0.7rem;
+      color: #fff;
+      border: 2px solid rgba(0, 0, 0, 0.18);
+    }
+
+    .pile[data-color="blue"] { background: var(--blue); }
+    .pile[data-color="red"] { background: var(--red); }
+    .pile[data-color="green"] { background: var(--green); }
+    .pile[data-color="purple"] { background: var(--purple); }
+
+    .pile-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      gap: 0.25rem;
+    }
+
+    .pile-points {
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin: 0.15rem 0 0.4rem;
+    }
+
+    .controls {
+      display: flex;
+      gap: 0.35rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .pile .controls button {
+      flex: 1;
+      padding: 0.22rem 0.4rem;
+      border: none;
+      border-radius: 8px;
+      background: rgba(255, 250, 240, 0.92);
+      color: var(--ink);
+    }
+
+    .section-box {
+      margin-top: 0.85rem;
+      padding-top: 0.75rem;
+      border-top: 2px dashed var(--paper-dark);
+    }
+
+    .row-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .hp-pips {
+      display: flex;
+      gap: 0.28rem;
+    }
+
+    .pip {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid var(--frame);
+      background: var(--paper);
+    }
+
+    .pip.filled {
+      background: var(--gold);
+    }
+
+    .actions-box {
+      margin-top: 0.7rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      align-items: center;
+    }
+
+    select {
+      font: inherit;
+      border-radius: 8px;
+      border: 2px solid var(--frame);
+      background: var(--card);
+      color: var(--ink);
+      padding: 0.35rem 0.5rem;
+      font-weight: 700;
+    }
+
+    .status-note {
+      margin-top: 0.6rem;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--frame);
+    }
+
+    .rules-list li {
+      margin-bottom: 0.55rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.1rem 0.5rem;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: #fff;
+      margin: 0.1rem;
+    }
+
+    .b-blue { background: var(--blue); }
+    .b-red { background: var(--red); }
+    .b-green { background: var(--green); }
+    .b-purple { background: var(--purple); }
+    .b-gold { background: var(--gold); color: var(--ink); }
+    .b-silver { background: var(--silver); }
+
+    /* Sabotage-gubbe pop-up */
+    .sabotage-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(37, 32, 27, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 1rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .sabotage-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sabotage-popup {
+      background: var(--card);
+      border: 3px solid var(--frame);
+      border-radius: 20px;
+      padding: 1rem 1.25rem;
+      max-width: 290px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 10px 0 rgba(44, 74, 82, 0.25);
+      transform: scale(0.85) rotate(-3deg);
+      transition: transform 0.25s cubic-bezier(0.22, 1.35, 0.36, 1);
+    }
+
+    .sabotage-overlay.show .sabotage-popup {
+      transform: scale(1) rotate(0deg);
+    }
+
+    #imp-canvas {
+      width: 160px;
+      height: 160px;
+      border-radius: 14px;
+      border: 2px solid var(--frame);
+      background: #f5ecd7;
+      display: block;
+      margin: 0 auto 0.65rem;
+    }
+
+    .sabotage-title {
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--red);
+      margin-bottom: 0.25rem;
+    }
+
+    .sabotage-sub {
+      font-size: 0.88rem;
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>LIVSPUSSLET</h1>
+      <small>15–60 min · 2–6 spelare · Från 16 år</small>
+    </div>
+    <div class="tabs">
+      <button id="tab-score" class="active" onclick="switchTab('score')">Poäng &amp; Spelare</button>
+      <button id="tab-rules" onclick="switchTab('rules')">Regler</button>
+      <button class="reset-all-btn" onclick="resetAll()">Nollställ allt</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="view-score">
+      <div class="mode-bar">
+        <div class="toolbar">
+          <strong>Spelläge:</strong>
+          <button id="mode-versus" class="active" onclick="setMode('versus')">Mot varandra</button>
+          <button id="mode-coop" onclick="setMode('coop')">Tillsammans</button>
+        </div>
+        <div class="toolbar">
+          <button id="btn-add-player" onclick="addPlayer()">+ Lägg till spelare</button>
+          <span id="player-count-label" class="summary-pill">2 / 6 spelare</span>
+        </div>
+      </div>
+
+      <div id="mode-description" class="mode-info" style="margin-bottom: 1rem;"></div>
+      <div id="players-container" class="players-grid"></div>
+    </section>
+
+    <section id="view-rules" class="card hidden">
+      <h2>Regler – Livspusslet</h2>
+      <ul class="rules-list">
+        <li><strong>Spelare &amp; Spellägen:</strong> Spelet spelas med <strong>2–6 spelare</strong> – antingen <strong>mot varandra</strong> (med sabotage) eller <strong>tillsammans</strong> (där ni hjälper varandra att bearbeta hinder och nå gemensamt livspussel).</li>
+        <li><strong>Start:</strong> Varje spelare drar <strong>5 kort</strong> till sin hand. Första rundan spelar man ut ett hinder (markerat med ett hänglås i vänster hörn). Saknas hinder drar man öppet tills man får ett och lägger resten i kast-högen.</li>
+        <li><strong>Hinder och lösningar:</strong> Varje hinder har ett värde i höger hörn. Lägg en eller flera lösningar som är lika med eller överskrider summan på hindret (lösningar kan ligga kvar på ett hinder men är låsta så länge). När hindret är löst sparas det uppdelat i högar efter färg.</li>
+        <li><strong>Handlingspoäng (HP) – 7 per runda/dag:</strong> Varje runda/dag får alla spelare <strong>7 HP</strong>. Spela så många kort du vill utan att överstiga 7 HP.</li>
+        <li><strong>Passa &amp; Sabotera:</strong>
+          <ul>
+            <li><strong>Passa:</strong> Kostar all energi (<strong>7 HP</strong>), men du drar <strong>2 nya kort</strong>.</li>
+            <li><strong>Sabotera (mot varandra):</strong> Ge en motståndare ett hinder för <strong>3 HP</strong>. Är det motståndarens <strong>5:e hinder</strong> är det det enda du spelar och du kastar hela din hand.</li>
+          </ul>
+        </li>
+        <li><strong>Färger &amp; specialkort:</strong>
+          <span class="badge b-blue">Blå = Boende</span>
+          <span class="badge b-red">Röd = Ekonomi</span>
+          <span class="badge b-green">Grön = Hälsa</span>
+          <span class="badge b-purple">Lila = Relationer</span>
+          <span class="badge b-gold">Guld = Universellt (alla färger)</span>
+          <span class="badge b-silver">Silver = Händelsekort (när som helst, 0p)</span>
+        </li>
+        <li><strong>Vinst:</strong> Samla ditt livspussel genom t.ex. 4 färger (20p), 3 färger (28p), 2 färger (30p) eller 1 färg (20p).</li>
+        <li><strong>Utbränd:</strong> Max <strong>4 hinderhögar</strong> framför dig. Vid ett <strong>5:e</strong> har du en sista runda att få ner till max 4 – annars blir du <strong>UTBRÄND</strong>.</li>
+      </ul>
+    </section>
+  </main>
+
+  <div id="sabotage-overlay" class="sabotage-overlay" onclick="hideSabotagePopup()">
+    <div class="sabotage-popup" onclick="event.stopPropagation()">
+      <canvas id="imp-canvas" width="160" height="160"></canvas>
       <div class="sabotage-title">SABOTAGE!</div>
       <div id="sabotage-popup-text" class="sabotage-sub">Ett nytt hinder skickas iväg...</div>
     </div>
@@ -30,7 +491,105 @@
 
     let sabotageTimer = null;
 
+    function drawRetroImp() {
+      const canvas = document.getElementById("imp-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, 160, 160);
+
+      // Bakgrund
+      ctx.fillStyle = "#f5ecd7";
+      ctx.fillRect(0, 0, 160, 160);
+
+      ctx.strokeStyle = "#25201b";
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      // Liten svans
+      ctx.beginPath();
+      ctx.moveTo(64, 106);
+      ctx.quadraticCurveTo(34, 108, 38, 86);
+      ctx.quadraticCurveTo(42, 74, 32, 72);
+      ctx.stroke();
+
+      // Ben (gummislangstil)
+      ctx.beginPath();
+      ctx.moveTo(68, 114);
+      ctx.quadraticCurveTo(54, 128, 62, 140);
+      ctx.moveTo(92, 114);
+      ctx.quadraticCurveTo(106, 128, 98, 140);
+      ctx.stroke();
+
+      // Skor
+      ctx.fillStyle = "#25201b";
+      ctx.beginPath();
+      ctx.ellipse(56, 142, 13, 6, -0.1, 0, Math.PI * 2);
+      ctx.ellipse(104, 142, 13, 6, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Kropp / tröja
+      ctx.fillStyle = "#b84233";
+      ctx.beginPath();
+      ctx.roundRect(60, 82, 40, 36, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // Huvud
+      ctx.fillStyle = "#fffaf0";
+      ctx.beginPath();
+      ctx.arc(80, 62, 24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Små horn
+      ctx.fillStyle = "#c9972e";
+      ctx.beginPath();
+      ctx.moveTo(62, 42);
+      ctx.lineTo(56, 26);
+      ctx.lineTo(70, 39);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(98, 42);
+      ctx.lineTo(104, 26);
+      ctx.lineTo(90, 39);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Ilskna ögonbryn & ögon
+      ctx.beginPath();
+      ctx.moveTo(65, 52);
+      ctx.lineTo(76, 58);
+      ctx.moveTo(95, 52);
+      ctx.lineTo(84, 58);
+      ctx.stroke();
+
+      ctx.fillStyle = "#25201b";
+      ctx.beginPath();
+      ctx.arc(71, 62, 3.5, 0, Math.PI * 2);
+      ctx.arc(89, 62, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Lurt flin
+      ctx.beginPath();
+      ctx.arc(80, 68, 12, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+
+      // Armar som gnuggar händerna
+      ctx.beginPath();
+      ctx.moveTo(62, 92);
+      ctx.quadraticCurveTo(48, 100, 72, 102);
+      ctx.moveTo(98, 92);
+      ctx.quadraticCurveTo(112, 100, 88, 102);
+      ctx.stroke();
+    }
+
     function showSabotagePopup(message) {
+      drawRetroImp();
       const overlay = document.getElementById("sabotage-overlay");
       const textEl = document.getElementById("sabotage-popup-text");
       textEl.textContent = message;
