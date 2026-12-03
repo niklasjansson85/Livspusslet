@@ -14,10 +14,10 @@
       --frame: #2c4a52;
       --gold: #c9972e;
       --silver: #7c8791;
-      --blue: #2f6f9f;   /* Boende */
-      --red: #b84233;    /* Ekonomi */
-      --green: #2f7d57;  /* Hälsa */
-      --purple: #6c4a86; /* Relationer */
+      --blue: #2f6f9f;
+      --red: #b84233;
+      --green: #2f7d57;
+      --purple: #6c4a86;
     }
 
     * { box-sizing: border-box; }
@@ -25,7 +25,7 @@
     body {
       margin: 0;
       font-family: "Trebuchet MS", "Segoe UI", sans-serif;
-      background: radial-gradient(circle at top, #fbf5e6, var(--paper-dark));
+      background: linear-gradient(180deg, #fbf5e6 0%, var(--paper-dark) 100%);
       color: var(--ink);
       min-height: 100vh;
       line-height: 1.45;
@@ -69,10 +69,7 @@
       color: var(--ink);
       padding: 0.45rem 0.85rem;
       font-weight: 700;
-      transition: transform 0.08s ease, background 0.15s ease;
     }
-
-    button:active { transform: scale(0.98); }
 
     button.active {
       background: var(--frame);
@@ -103,7 +100,7 @@
 
     .grid-2 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
       gap: 1.25rem;
     }
 
@@ -135,12 +132,6 @@
       color: var(--frame);
       padding: 0.2rem 0.35rem;
       width: 160px;
-    }
-
-    .player-name:focus {
-      outline: none;
-      border-color: var(--frame);
-      background: var(--paper);
     }
 
     .summary-pill {
@@ -234,4 +225,303 @@
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap:
+      gap: 0.5rem;
+    }
+
+    .hp-pips {
+      display: flex;
+      gap: 0.3rem;
+    }
+
+    .pip {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid var(--frame);
+      background: var(--paper);
+    }
+
+    .pip.filled {
+      background: var(--gold);
+    }
+
+    .actions-box {
+      margin-top: 0.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .status-note {
+      margin-top: 0.65rem;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--frame);
+    }
+
+    .rules-list li {
+      margin-bottom: 0.55rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.1rem 0.5rem;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: #fff;
+      margin: 0.1rem;
+    }
+
+    .b-blue { background: var(--blue); }
+    .b-red { background: var(--red); }
+    .b-green { background: var(--green); }
+    .b-purple { background: var(--purple); }
+    .b-gold { background: var(--gold); color: var(--ink); }
+    .b-silver { background: var(--silver); }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>LIVSPUSSLET</h1>
+      <small>15–60 min · 2–6 spelare · Från 16 år</small>
+    </div>
+    <div class="tabs">
+      <button id="tab-score" class="active" onclick="switchTab('score')">Poäng (2 spelare)</button>
+      <button id="tab-rules" onclick="switchTab('rules')">Regler</button>
+      <button class="reset-all-btn" onclick="resetAll()">Nollställ allt</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="view-score" class="grid-2">
+      <div class="card">Laddar poängtavla...</div>
+    </section>
+
+    <section id="view-rules" class="card hidden">
+      <h2>Regler – Livspusslet</h2>
+      <ul class="rules-list">
+        <li><strong>Start:</strong> Varje spelare drar <strong>5 kort</strong> till sin hand. Första rundan spelar man ut ett hinder (markerat med ett hänglås i vänster hörn). Har man inget på handen drar man öppet tills man får ett och lägger övriga kort i en kast-hög.</li>
+        <li><strong>Hinder och lösningar:</strong> Varje hinder har ett värde i höger hörn. Lägg en eller flera lösningar som är lika med eller överskrider summan på hindret (lösningar kan ligga kvar på ett hinder men är låsta så länge). När hindret är löst sparas det uppdelat i högar efter färg.</li>
+        <li><strong>Handlingspoäng (HP) – 7 per runda/dag:</strong> Varje runda/dag får alla spelare <strong>7 HP</strong>. Spela så många kort du vill utan att överstiga 7 HP.</li>
+        <li><strong>Passa och sabotera:</strong>
+          <ul>
+            <li><strong>Passa:</strong> Kostar all energi (<strong>7 HP</strong>), men du drar <strong>2 nya kort</strong>.</li>
+            <li><strong>Sabotera:</strong> Ge en motståndare ett hinder för <strong>3 HP</strong>. Är det motståndarens <strong>5:e hinder</strong> är det det enda du får spela och du kastar hela din hand.</li>
+          </ul>
+        </li>
+        <li><strong>Färger och specialkort:</strong>
+          <span class="badge b-blue">Blå = Boende</span>
+          <span class="badge b-red">Röd = Ekonomi</span>
+          <span class="badge b-green">Grön = Hälsa</span>
+          <span class="badge b-purple">Lila = Relationer</span>
+          <span class="badge b-gold">Guld = Universella (alla färger)</span>
+          <span class="badge b-silver">Silver = Händelsekort (när som helst, 0p)</span>
+        </li>
+        <li><strong>Vinst:</strong> Samla ditt livspussel genom t.ex. 4 färger (20p), 3 färger (28p), 2 färger (30p) eller 1 färg (20p).</li>
+        <li><strong>Utbränd:</strong> Max <strong>4 hinderhögar</strong> framför dig. Vid ett <strong>5:e</strong> har du en sista runda att få ner till max 4 – annars blir du <strong>UTBRÄND</strong>.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    const COLORS = [
+      { key: "blue", name: "Blå · Boende" },
+      { key: "red", name: "Röd · Ekonomi" },
+      { key: "green", name: "Grön · Hälsa" },
+      { key: "purple", name: "Lila · Relationer" }
+    ];
+
+    const state = {
+      players: [
+        { name: "Spelare 1", hp: 7, obstacles: 1, drawnExtra: 0, note: "", piles: { blue: 0, red: 0, green: 0, purple: 0 } },
+        { name: "Spelare 2", hp: 7, obstacles: 1, drawnExtra: 0, note: "", piles: { blue: 0, red: 0, green: 0, purple: 0 } }
+      ]
+    };
+
+    function checkWin(piles) {
+      const vals = Object.values(piles);
+      const total = vals.reduce((a, b) => a + b, 0);
+      const activeCount = vals.filter((v) => v > 0).length;
+
+      if (activeCount === 4 && total >= 20) return "Livspusslet samlat: 4 färger (minst 20p)!";
+      if (activeCount === 3 && total >= 28) return "Livspusslet samlat: 3 färger (minst 28p)!";
+      if (activeCount === 2 && total >= 30) return "Livspusslet samlat: 2 färger (minst 30p)!";
+      if (vals.some((v) => v >= 20)) return "Livspusslet samlat: 1 färg (minst 20p)!";
+      return null;
+    }
+
+    function adjustPile(idx, color, delta) {
+      const p = state.players[idx];
+      const next = p.piles[color] + delta;
+      if (next >= 0) {
+        p.piles[color] = next;
+        p.note = "";
+        render();
+      }
+    }
+
+    function adjustHp(idx, delta) {
+      const p = state.players[idx];
+      const next = p.hp + delta;
+      if (next >= 0 && next <= 7) {
+        p.hp = next;
+        p.note = "";
+        render();
+      }
+    }
+
+    function adjustObstacles(idx, delta) {
+      const p = state.players[idx];
+      const next = p.obstacles + delta;
+      if (next >= 0) {
+        p.obstacles = next;
+        p.note = "";
+        render();
+      }
+    }
+
+    function newDayHp(idx) {
+      const p = state.players[idx];
+      p.hp = 7;
+      p.note = "Ny runda/dag: 7 HP återställda.";
+      render();
+    }
+
+    function passTurn(idx) {
+      const p = state.players[idx];
+      if (p.hp < 7) {
+        p.note = "Behöver alla 7 HP för att passa och dra 2 kort.";
+        render();
+        return;
+      }
+      p.hp = 0;
+      p.drawnExtra += 2;
+      p.note = "Passade (7 HP) → drog 2 kort.";
+      render();
+    }
+
+    function sabotageOpponent(idx) {
+      const p = state.players[idx];
+      const opp = state.players[idx === 0 ? 1 : 0];
+      if (p.hp < 3) {
+        p.note = "Behöver minst 3 HP för att sabotera.";
+        render();
+        return;
+      }
+      p.hp -= 3;
+      opp.obstacles += 1;
+      if (opp.obstacles === 5) {
+        p.note = `Saboterade ${opp.name} (5:e hindret!): Det enda du spelar denna runda och du kastar hela din hand!`;
+      } else {
+        p.note = `Saboterade ${opp.name} (-3 HP, +1 hinder).`;
+      }
+      render();
+    }
+
+    function resetAll() {
+      state.players.forEach((p, i) => {
+        p.name = `Spelare ${i + 1}`;
+        p.hp = 7;
+        p.obstacles = 1;
+        p.drawnExtra = 0;
+        p.note = "Allt nollställt.";
+        p.piles = { blue: 0, red: 0, green: 0, purple: 0 };
+      });
+      switchTab("score");
+      render();
+    }
+
+    function switchTab(tab) {
+      document.getElementById("view-score").classList.toggle("hidden", tab !== "score");
+      document.getElementById("view-rules").classList.toggle("hidden", tab !== "rules");
+      document.getElementById("tab-score").classList.toggle("active", tab === "score");
+      document.getElementById("tab-rules").classList.toggle("active", tab === "rules");
+    }
+
+    function render() {
+      const container = document.getElementById("view-score");
+      container.innerHTML = state.players.map((p, idx) => {
+        const total = Object.values(p.piles).reduce((a, b) => a + b, 0);
+        const colorsUsed = Object.values(p.piles).filter((v) => v > 0).length;
+        const winText = checkWin(p.piles);
+        const isFifthObstacle = p.obstacles === 5;
+        const isBurnedOut = p.obstacles > 5;
+        const pips = Array.from({ length: 7 }, (_, i) =>
+          `<span class="pip ${i < p.hp ? "filled" : ""}"></span>`
+        ).join("");
+
+        return `
+          <div class="card">
+            <div class="player-header">
+              <input class="player-name" value="${p.name}" onchange="state.players[${idx}].name = this.value" />
+              <div class="summary-pill">${total} p · ${colorsUsed}/4 färger</div>
+            </div>
+
+            ${winText ? `<div class="win-banner">🏆 ${winText}</div>` : ""}
+
+            <div class="piles-grid">
+              ${COLORS.map((c) => `
+                <div class="pile" data-color="${c.key}">
+                  <div class="pile-top">
+                    <span>${c.name}</span>
+                    <span>Guld = alla</span>
+                  </div>
+                  <div class="pile-points">${p.piles[c.key]} p</div>
+                  <div class="controls">
+                    <button onclick="adjustPile(${idx}, '${c.key}', -1)">-1</button>
+                    <button onclick="adjustPile(${idx}, '${c.key}', +1)">+1</button>
+                    <button onclick="adjustPile(${idx}, '${c.key}', +5)">+5</button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+
+            <div class="section-box">
+              <div class="row-between">
+                <div>
+                  <strong>HP:</strong> ${p.hp}/7
+                  <button onclick="adjustHp(${idx}, -1)">-1</button>
+                  <button onclick="adjustHp(${idx}, +1)">+1</button>
+                  <button onclick="newDayHp(${idx})">Ny dag (7)</button>
+                </div>
+                <div class="hp-pips">${pips}</div>
+              </div>
+
+              <div class="row-between" style="margin-top: 0.7rem;">
+                <div>
+                  <strong>Hinderhögar:</strong> ${p.obstacles} (max 4)
+                  <button onclick="adjustObstacles(${idx}, -1)">-1</button>
+                  <button onclick="adjustObstacles(${idx}, +1)">+1</button>
+                </div>
+              </div>
+
+              <div class="actions-box">
+                <button class="gold-btn" onclick="sabotageOpponent(${idx})">Sabotera (-3 HP)</button>
+                <button class="silver-btn" onclick="passTurn(${idx})">Passa (7 HP → +2 kort)</button>
+              </div>
+
+              ${p.drawnExtra > 0 ? `<div class="summary-pill" style="margin-top:0.55rem;">Pass-kort dragna: +${p.drawnExtra}</div>` : ""}
+              ${p.note ? `<div class="status-note">${p.note}</div>` : ""}
+              ${isFifthObstacle ? `<div class="burnout-banner">⚠️ 5:e hindret! Sista rundan att få ner till max 4 – annars UTBRÄND!</div>` : ""}
+              ${isBurnedOut ? `<div class="burnout-banner">🔥 UTBRÄND! Fler än 4 hinderhögar utan att hinna få ner till max 4.</div>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.addEventListener("error", (e) => {
+      const container = document.getElementById("view-score");
+      if (container && container.innerHTML.includes("Laddar")) {
+        container.innerHTML = `<div class="card"><strong>Kunde inte rita sidan:</strong> ${e.message}</div>`;
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
