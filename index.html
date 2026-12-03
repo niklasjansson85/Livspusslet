@@ -1,1 +1,312 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Livspusslet – Companion</title>
+  <style>
+    :root {
+      --bg: #f6f1e7;
+      --card: #fffdf9;
+      --ink: #24211e;
+      --muted: #675f56;
+      --border: #dfd5c5;
+      --blue: #3b6e8c;   /* Boende */
+      --red: #b84a39;    /* Ekonomi */
+      --green: #3d7a5a;  /* Hälsa */
+      --purple: #6e5282; /* Relationer */
+    }
 
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 2px solid var(--border);
+      padding: 1rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.4rem;
+      letter-spacing: 0.03em;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      padding: 0.45rem 0.8rem;
+      font-weight: 600;
+    }
+
+    button:hover { filter: brightness(0.97); }
+    button.active {
+      background: var(--ink);
+      color: var(--card);
+      border-color: var(--ink);
+    }
+
+    main {
+      max-width: 1000px;
+      margin: 1.25rem auto;
+      padding: 0 1rem 2rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .player-card, .rules-box {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 1.1rem;
+      box-shadow: 0 3px 0 rgba(36, 33, 30, 0.06);
+    }
+
+    .player-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.6rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .player-name {
+      font-size: 1.15rem;
+      font-weight: 700;
+      border: none;
+      background: transparent;
+      color: inherit;
+      width: 150px;
+    }
+
+    .stats {
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .colors-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    .pile {
+      border-radius: 10px;
+      padding: 0.7rem;
+      color: #fff;
+    }
+
+    .pile[data-color="blue"] { background: var(--blue); }
+    .pile[data-color="red"] { background: var(--red); }
+    .pile[data-color="green"] { background: var(--green); }
+    .pile[data-color="purple"] { background: var(--purple); }
+
+    .pile-label {
+      font-size: 0.85rem;
+      opacity: 0.95;
+      font-weight: 700;
+    }
+
+    .pile-score {
+      font-size: 1.5rem;
+      font-weight: 800;
+      margin: 0.15rem 0 0.4rem;
+    }
+
+    .pile-controls {
+      display: flex;
+      gap: 0.4rem;
+    }
+
+    .pile-controls button {
+      flex: 1;
+      padding: 0.25rem 0.5rem;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--ink);
+      border: none;
+    }
+
+    .extra-bar {
+      margin-top: 1rem;
+      padding-top: 0.8rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .burnout-warn {
+      color: var(--red);
+      font-weight: 700;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>LIVSPUSSLET</h1>
+    <div class="tabs">
+      <button id="tab-score" class="active" onclick="showTab('score')">Poäng (2 spelare)</button>
+      <button id="tab-rules" onclick="showTab('rules')">Regler</button>
+      <button onclick="resetGame()">Nollställ</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="view-score" class="grid-2"></section>
+
+    <section id="view-rules" class="rules-box hidden">
+      <h2>Regler – Livspusslet</h2>
+      <ul>
+        <li><strong>Start:</strong> Varje spelare drar 5 kort och spelar ut ett hinder (hänglås i vänster hörn). Saknas hinder drar man öppet tills man får ett och lägger resten i kast-högen.</li>
+        <li><strong>Veckans energi (7 HP):</strong> Varje runda/dag har du 7 handlingspoäng. Spela så många kort du vill utan att överstiga 7 HP.</li>
+        <li><strong>Bearbeta hinder:</strong> Lägg lösningar (lika med eller högre än hindrets värde) tills hindret är löst. Spara lösta hinder i högar efter färg: <strong>Blå</strong> (Boende), <strong>Röd</strong> (Ekonomi), <strong>Grön</strong> (Hälsa), <strong>Lila</strong> (Relationer).</li>
+        <li><strong>Specialkort:</strong> <em>Guld</em> fungerar på alla färger. <em>Silver</em> (händelsekort) kan spelas när som helst utan poängkostnad.</li>
+        <li><strong>Passa &amp; Sabotera:</strong> Att passa kostar alla 7 HP men ger 2 nya kort. Att sabotera (lägga hinder på motståndaren) kostar 3 HP – är det 5:e hindret är det det enda du spelar och du kastar hela din hand.</li>
+        <li><strong>Utbrändhet:</strong> Max 4 hinderhögar framför dig. Vid ett 5:e har du en sista runda att få ner till max 4, annars blir du <strong>UTBRÄND</strong>.</li>
+        <li><strong>Vinst:</strong> Samla ditt livspussel genom t.ex. 4 färger (20p), 3 färger (28p), 2 färger (30p) eller 1 färg (20p).</li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    const CATEGORIES = [
+      { key: "blue", label: "Blå · Boende" },
+      { key: "red", label: "Röd · Ekonomi" },
+      { key: "green", label: "Grön · Hälsa" },
+      { key: "purple", label: "Lila · Relationer" }
+    ];
+
+    let state = {
+      players: [
+        { name: "Spelare 1", hp: 7, activeObstacles: 1, piles: { blue: 0, red: 0, green: 0, purple: 0 } },
+        { name: "Spelare 2", hp: 7, activeObstacles: 1, piles: { blue: 0, red: 0, green: 0, purple: 0 } }
+      ]
+    };
+
+    function totalScore(p) {
+      return Object.values(p.piles).reduce((a, b) => a + b, 0);
+    }
+
+    function activeColorsCount(p) {
+      return Object.values(p.piles).filter((v) => v > 0).length;
+    }
+
+    function changePile(pIdx, key, delta) {
+      const next = state.players[pIdx].piles[key] + delta;
+      if (next >= 0) {
+        state.players[pIdx].piles[key] = next;
+        render();
+      }
+    }
+
+    function changeHp(pIdx, delta) {
+      const next = state.players[pIdx].hp + delta;
+      if (next >= 0 && next <= 7) {
+        state.players[pIdx].hp = next;
+        render();
+      }
+    }
+
+    function changeObstacles(pIdx, delta) {
+      const next = state.players[pIdx].activeObstacles + delta;
+      if (next >= 0) {
+        state.players[pIdx].activeObstacles = next;
+        render();
+      }
+    }
+
+    function resetGame() {
+      state.players.forEach((p) => {
+        p.hp = 7;
+        p.activeObstacles = 1;
+        p.piles = { blue: 0, red: 0, green: 0, purple: 0 };
+      });
+      render();
+    }
+
+    function showTab(tab) {
+      document.getElementById("view-score").classList.toggle("hidden", tab !== "score");
+      document.getElementById("view-rules").classList.toggle("hidden", tab !== "rules");
+      document.getElementById("tab-score").classList.toggle("active", tab === "score");
+      document.getElementById("tab-rules").classList.toggle("active", tab === "rules");
+    }
+
+    function render() {
+      const container = document.getElementById("view-score");
+      container.innerHTML = state.players.map((p, idx) => {
+        const sum = totalScore(p);
+        const colorsUsed = activeColorsCount(p);
+        const isBurnedOut = p.activeObstacles >= 5;
+        return `
+          <div class="player-card">
+            <div class="player-top">
+              <input class="player-name" value="${p.name}" onchange="state.players[${idx}].name = this.value" />
+              <div class="stats">Poäng: <strong>${sum}</strong> · Färger: <strong>${colorsUsed}/4</strong></div>
+            </div>
+
+            <div class="colors-grid">
+              ${CATEGORIES.map((c) => `
+                <div class="pile" data-color="${c.key}">
+                  <div class="pile-label">${c.label}</div>
+                  <div class="pile-score">${p.piles[c.key]} p</div>
+                  <div class="pile-controls">
+                    <button onclick="changePile(${idx}, '${c.key}', -1)">-1</button>
+                    <button onclick="changePile(${idx}, '${c.key}', +1)">+1</button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+
+            <div class="extra-bar">
+              <div>
+                <strong>HP:</strong> ${p.hp}/7
+                <button onclick="changeHp(${idx}, -1)">-1</button>
+                <button onclick="changeHp(${idx}, +1)">+1</button>
+              </div>
+              <div>
+                <strong>Hinder:</strong> ${p.activeObstacles}
+                <button onclick="changeObstacles(${idx}, -1)">-1</button>
+                <button onclick="changeObstacles(${idx}, +1)">+1</button>
+              </div>
+            </div>
+            ${isBurnedOut ? `<p class="burnout-warn">5:e hindret! Sista chans att få ner till max 4 – annars UTBRÄND.</p>` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    render();
+  </script>
+</body>
+</html>
