@@ -336,6 +336,66 @@
     .b-gold { background: var(--gold); color: var(--ink); }
     .b-silver { background: var(--silver); }
 
+    /* Sabotage-gubbe pop-up */
+    .sabotage-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(37, 32, 27, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 1rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .sabotage-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sabotage-popup {
+      background: var(--card);
+      border: 3px solid var(--frame);
+      border-radius: 20px;
+      padding: 1rem 1.25rem;
+      max-width: 300px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 10px 0 rgba(44, 74, 82, 0.25);
+      transform: scale(0.85) rotate(-3deg);
+      transition: transform 0.25s cubic-bezier(0.22, 1.35, 0.36, 1);
+    }
+
+    .sabotage-overlay.show .sabotage-popup {
+      transform: scale(1) rotate(0deg);
+    }
+
+    .sabotage-popup img {
+      width: 170px;
+      height: 170px;
+      object-fit: cover;
+      border-radius: 14px;
+      border: 2px solid var(--frame);
+      display: block;
+      margin: 0 auto 0.65rem;
+    }
+
+    .sabotage-title {
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--red);
+      margin-bottom: 0.25rem;
+    }
+
+    .sabotage-sub {
+      font-size: 0.88rem;
+      color: var(--ink);
+      font-weight: 700;
+    }
+
     .hidden { display: none; }
   </style>
 </head>
@@ -380,7 +440,7 @@
         <li><strong>Passa &amp; Sabotera:</strong>
           <ul>
             <li><strong>Passa:</strong> Kostar all energi (<strong>7 HP</strong>), men du drar <strong>2 nya kort</strong>.</li>
-            <li><strong>Sabotera (mot varandra):</strong> Ge en motståndare ett hinder för <strong>3 HP</strong>. Är det motståndarens <strong>5:e hinder</strong> är det det enda du får spela och du kastar hela din hand.</li>
+            <li><strong>Sabotera (mot varandra):</strong> Ge en motståndare ett hinder för <strong>3 HP</strong>. Är det motståndarens <strong>5:e hinder</strong> är det det enda du spelar och du kastar hela din hand.</li>
           </ul>
         </li>
         <li><strong>Färger &amp; specialkort:</strong>
@@ -397,266 +457,6 @@
     </section>
   </main>
 
-  <script>
-    const COLORS = [
-      { key: "blue", name: "Blå · Boende" },
-      { key: "red", name: "Röd · Ekonomi" },
-      { key: "green", name: "Grön · Hälsa" },
-      { key: "purple", name: "Lila · Relationer" }
-    ];
-
-    function makePlayer(num) {
-      return {
-        name: `Spelare ${num}`,
-        hp: 7,
-        obstacles: 1,
-        drawnExtra: 0,
-        note: "",
-        piles: { blue: 0, red: 0, green: 0, purple: 0 }
-      };
-    }
-
-    const state = {
-      mode: "versus", // "versus" | "coop"
-      players: [makePlayer(1), makePlayer(2)]
-    };
-
-    function setMode(newMode) {
-      state.mode = newMode;
-      render();
-    }
-
-    function addPlayer() {
-      if (state.players.length >= 6) return;
-      state.players.push(makePlayer(state.players.length + 1));
-      render();
-    }
-
-    function removePlayer(idx) {
-      if (state.players.length <= 2) return;
-      state.players.splice(idx, 1);
-      render();
-    }
-
-    function checkWin(piles) {
-      const vals = Object.values(piles);
-      const total = vals.reduce((a, b) => a + b, 0);
-      const activeCount = vals.filter((v) => v > 0).length;
-
-      if (activeCount === 4 && total >= 20) return "Livspusslet samlat: 4 färger (minst 20p)!";
-      if (activeCount === 3 && total >= 28) return "Livspusslet samlat: 3 färger (minst 28p)!";
-      if (activeCount === 2 && total >= 30) return "Livspusslet samlat: 2 färger (minst 30p)!";
-      if (vals.some((v) => v >= 20)) return "Livspusslet samlat: 1 färg (minst 20p)!";
-      return null;
-    }
-
-    function adjustPile(idx, color, delta) {
-      const p = state.players[idx];
-      const next = p.piles[color] + delta;
-      if (next >= 0) {
-        p.piles[color] = next;
-        p.note = "";
-        render();
-      }
-    }
-
-    function adjustHp(idx, delta) {
-      const p = state.players[idx];
-      const next = p.hp + delta;
-      if (next >= 0 && next <= 7) {
-        p.hp = next;
-        p.note = "";
-        render();
-      }
-    }
-
-    function adjustObstacles(idx, delta) {
-      const p = state.players[idx];
-      const next = p.obstacles + delta;
-      if (next >= 0) {
-        p.obstacles = next;
-        p.note = "";
-        render();
-      }
-    }
-
-    function newDayHp(idx) {
-      const p = state.players[idx];
-      p.hp = 7;
-      p.note = "Ny runda/dag: 7 HP återställda.";
-      render();
-    }
-
-    function passTurn(idx) {
-      const p = state.players[idx];
-      if (p.hp < 7) {
-        p.note = "Behöver alla 7 HP för att passa och dra 2 kort.";
-        render();
-        return;
-      }
-      p.hp = 0;
-      p.drawnExtra += 2;
-      p.note = "Passade (7 HP) → drog 2 kort.";
-      render();
-    }
-
-    function sabotageTarget(idx) {
-      const selectEl = document.getElementById(`target-${idx}`);
-      const targetIdx = Number(selectEl ? selectEl.value : (idx === 0 ? 1 : 0));
-      if (targetIdx === idx) return;
-
-      const p = state.players[idx];
-      const target = state.players[targetIdx];
-      if (p.hp < 3) {
-        p.note = "Behöver minst 3 HP för att sabotera.";
-        render();
-        return;
-      }
-      p.hp -= 3;
-      target.obstacles += 1;
-      if (target.obstacles === 5) {
-        p.note = `Saboterade ${target.name} (5:e hindret!): Det enda du spelar denna runda och du kastar hela din hand!`;
-      } else {
-        p.note = `Saboterade ${target.name} (-3 HP, +1 hinder hos ${target.name}).`;
-      }
-      render();
-    }
-
-    function helpTeammate(idx) {
-      const selectEl = document.getElementById(`target-${idx}`);
-      const targetIdx = Number(selectEl ? selectEl.value : (idx === 0 ? 1 : 0));
-      if (targetIdx === idx) return;
-
-      const p = state.players[idx];
-      const mate = state.players[targetIdx];
-      if (p.hp < 2) {
-        p.note = "Behöver minst 2 HP för att hjälpa en medspelare.";
-        render();
-        return;
-      }
-      if (mate.obstacles <= 0) {
-        p.note = `${mate.name} har inga aktiva hinder att lätta på.`;
-        render();
-        return;
-      }
-      p.hp -= 2;
-      mate.obstacles -= 1;
-      p.note = `Hjälpte ${mate.name} (-2 HP, -1 hinder hos ${mate.name}).`;
-      mate.note = `Fick hjälp av ${p.name} (-1 hinder).`;
-      render();
-    }
-
-    function resetAll() {
-      state.mode = "versus";
-      state.players = [makePlayer(1), makePlayer(2)];
-      switchTab("score");
-      render();
-    }
-
-    function switchTab(tab) {
-      document.getElementById("view-score").classList.toggle("hidden", tab !== "score");
-      document.getElementById("view-rules").classList.toggle("hidden", tab !== "rules");
-      document.getElementById("tab-score").classList.toggle("active", tab === "score");
-      document.getElementById("tab-rules").classList.toggle("active", tab === "rules");
-    }
-
-    function render() {
-      const isCoop = state.mode === "coop";
-      document.getElementById("mode-versus").classList.toggle("active", !isCoop);
-      document.getElementById("mode-coop").classList.toggle("active", isCoop);
-      document.getElementById("btn-add-player").disabled = state.players.length >= 6;
-      document.getElementById("player-count-label").textContent = `${state.players.length} / 6 spelare`;
-
-      document.getElementById("mode-description").textContent = isCoop
-        ? "Samarbetsläge (Tillsammans): Ni hjälper varandra att bearbeta hinder och bygga livspusslet utan sabotage."
-        : "Tävlingsläge (Mot varandra): Lägg hinder på valfri motspelare för 3 HP och försök nå livspusslet först.";
-
-      const container = document.getElementById("players-container");
-      container.innerHTML = state.players.map((p, idx) => {
-        const total = Object.values(p.piles).reduce((a, b) => a + b, 0);
-        const colorsUsed = Object.values(p.piles).filter((v) => v > 0).length;
-        const winText = checkWin(p.piles);
-        const isFifthObstacle = p.obstacles === 5;
-        const isBurnedOut = p.obstacles > 5;
-        const pips = Array.from({ length: 7 }, (_, i) =>
-          `<span class="pip ${i < p.hp ? "filled" : ""}"></span>`
-        ).join("");
-
-        const otherOptions = state.players
-          .map((other, oIdx) => oIdx !== idx ? `<option value="${oIdx}">${other.name}</option>` : "")
-          .join("");
-
-        return `
-          <div class="card">
-            <div class="player-header">
-              <input class="player-name" value="${p.name}" onchange="state.players[${idx}].name = this.value; render();" />
-              <div class="toolbar">
-                <span class="summary-pill">${total} p · ${colorsUsed}/4 färger</span>
-                ${state.players.length > 2
-                  ? `<button class="remove-btn" onclick="removePlayer(${idx})" title="Ta bort spelare">Ta bort</button>`
-                  : ""}
-              </div>
-            </div>
-
-            ${winText ? `<div class="win-banner">🏆 ${winText}</div>` : ""}
-
-            <div class="piles-grid">
-              ${COLORS.map((c) => `
-                <div class="pile" data-color="${c.key}">
-                  <div class="pile-top">
-                    <span>${c.name}</span>
-                    <span>Guld = alla</span>
-                  </div>
-                  <div class="pile-points">${p.piles[c.key]} p</div>
-                  <div class="controls">
-                    <button onclick="adjustPile(${idx}, '${c.key}', -1)">-1</button>
-                    <button onclick="adjustPile(${idx}, '${c.key}', +1)">+1</button>
-                    <button onclick="adjustPile(${idx}, '${c.key}', +5)">+5</button>
-                  </div>
-                </div>
-              `).join("")}
-            </div>
-
-            <div class="section-box">
-              <div class="row-between">
-                <div>
-                  <strong>HP:</strong> ${p.hp}/7
-                  <button onclick="adjustHp(${idx}, -1)">-1</button>
-                  <button onclick="adjustHp(${idx}, +1)">+1</button>
-                  <button onclick="newDayHp(${idx})">Ny dag (7)</button>
-                </div>
-                <div class="hp-pips">${pips}</div>
-              </div>
-
-              <div class="row-between" style="margin-top: 0.65rem;">
-                <div>
-                  <strong>Hinderhögar:</strong> ${p.obstacles} (max 4)
-                  <button onclick="adjustObstacles(${idx}, -1)">-1</button>
-                  <button onclick="adjustObstacles(${idx}, +1)">+1</button>
-                </div>
-              </div>
-
-              <div class="actions-box">
-                <select id="target-${idx}" aria-label="Välj medspelare eller motspelare">
-                  ${otherOptions}
-                </select>
-                ${isCoop
-                  ? `<button class="help-btn" onclick="helpTeammate(${idx})">Hjälp (-2 HP, -1 hinder)</button>`
-                  : `<button class="gold-btn" onclick="sabotageTarget(${idx})">Sabotera (-3 HP)</button>`}
-                <button class="silver-btn" onclick="passTurn(${idx})">Passa (7 HP → +2 kort)</button>
-              </div>
-
-              ${p.drawnExtra > 0 ? `<div class="summary-pill" style="margin-top:0.55rem;">Pass-kort dragna: +${p.drawnExtra}</div>` : ""}
-              ${p.note ? `<div class="status-note">${p.note}</div>` : ""}
-              ${isFifthObstacle ? `<div class="burnout-banner">⚠️ 5:e hindret! Sista rundan att få ner till max 4 – annars UTBRÄND!</div>` : ""}
-              ${isBurnedOut ? `<div class="burnout-banner">🔥 UTBRÄND! Fler än 4 hinderhögar utan att hinna få ner till max 4.</div>` : ""}
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    render();
-  </script>
-</body>
-</html>
+  <div id="sabotage-overlay" class="sabotage-overlay" onclick="hideSabotagePopup()">
+    <div class="sabotage-popup" onclick="event.stopPropagation()">
+      <img src="
